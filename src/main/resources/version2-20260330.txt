@@ -1,0 +1,52 @@
+#v2 - 20260330
+order-system/
+├── pom.xml                                 # Maven 项目配置，Spring Boot 3.4.2 + JDK 21 + Vaadin（未使用但保留）与 Spring Security、Spring Session Redis、Thymeleaf 等依赖
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/example/ordersystem/
+│   │   │       ├── OrderSystemApplication.java          # 启动类
+│   │   │       ├── config/
+│   │   │       │   ├── PasswordEncoderConfig.java       # BCryptPasswordEncoder Bean 定义
+│   │   │       │   ├── RedisConfig.java                 # Redis 序列化配置，用于订单缓存
+│   │   │       │   └── SecurityConfig.java              # Spring Security 核心配置（表单登录、CSRF、会话固定保护、路径权限）
+│   │   │       ├── controller/
+│   │   │       │   ├── LoginController.java             # 仅提供 /login 页面视图
+│   │   │       │   ├── OrderController.java             # 订单主页、下单、取消订单（使用 @AuthenticationPrincipal 获取当前用户）
+│   │   │       │   └── WelcomeController.java           # 根路径和 /welcome 根据登录状态跳转或展示欢迎页
+│   │   │       ├── entity/
+│   │   │       │   ├── Order.java                       # 订单实体（JPA）
+│   │   │       │   └── User.java                        # 用户实体（JPA）
+│   │   │       ├── repository/
+│   │   │       │   ├── OrderRepository.java              # 订单数据访问
+│   │   │       │   └── UserRepository.java               # 用户数据访问
+│   │   │       ├── security/
+│   │   │       │   ├── CustomUserDetailsService.java     # 实现 UserDetailsService，从数据库加载用户
+│   │   │       │   └── SecurityUser.java                 # 自定义 UserDetails，包含 userId
+│   │   │       ├── service/
+│   │   │       │   ├── OrderService.java                 # 订单业务逻辑，含 Redis 缓存
+│   │   │       │   └── UserService.java                  # 用户服务（仅保留 findByUsername 供初始化使用，认证已交由 Spring Security）
+│   │   │       └── test/
+│   │   │           └── PasswordEncoderTest.java          # 启动时初始化默认用户（admin/test 并加密密码），仅做测试用
+│   │   └── resources/
+│   │       ├── application.properties                    # 主配置文件：MySQL、Redis、Spring Session、日志级别等
+│   │       └── templates/
+│   │           ├── login.html                            # 自定义登录页面（Thymeleaf）
+│   │           ├── orders.html                           # 订单主页（Thymeleaf），包含订单列表、新增订单表单、取消订单表单（带 CSRF token）
+│   │           └── welcome.html                          # 欢迎页，含登录按钮
+│   └── test/                                             # 测试目录（未使用）
+└── README.md                                             # （可选）项目说明
+
+[Changes]
+1. Enable spring security and Use Spring's fully managed @AuthenticationPrincipal by spring security instead of manually maintaining HttpSession
+2. Encoding the user password in the mysql and use it at PasswordEncoder.matches(明文密码, UserDetails.getPassword())
+UPDATE t_user SET password = '$2a$10$bInV5QtWA.RyfiiUIscEAeB9EctOyF3FzPcgfV4AsMgvio2xTJElu' WHERE username = 'admin';
+UPDATE t_user SET password = '$2a$10$ZkfWr0foBSMNMT62Q8OkU.sRtcoUq9UOjWAH.UB2c.I/n2sim9dR.' WHERE username = 'test';
+3. the most important changes in version2 PK version1
+- add new PasswordEncoderConfig and SecurityConfig to @EnableWebSecurity
+    pom.xml added the spring-boot-starter-security
+- change the way to get the SecurityUser(like UserContext) in the OrderController and almost delete the LoginController
+    which means that we almost don't need LoginController because SecurityConfig cover all the functions
+- add CustomUserDetailsService to implement UserDetailsService
+- add the PasswordEncoderTest to generate the encrypted password
+- rewrite the login.html and orders.html and change the way of submit form from action="/login" to th:action="@{/login}"

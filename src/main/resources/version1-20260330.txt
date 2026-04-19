@@ -1,0 +1,82 @@
+#v1 - 20260330
+order-system/
+├── pom.xml
+├── src/
+│   ├── main/
+│   │   ├── java/com/example/ordersystem/
+│   │   │   ├── OrderSystemApplication.java
+│   │   │   ├── config/
+│   │   │   │   ├── RedisConfig.java
+│   │   │   │   └── WebConfig.java
+│   │   │   ├── controller/
+│   │   │   │   ├── LoginController.java
+│   │   │   │   └── OrderController.java
+│   │   │   ├── entity/
+│   │   │   │   ├── User.java
+│   │   │   │   └── Order.java
+│   │   │   ├── interceptor/
+│   │   │   │   └── LoginInterceptor.java
+│   │   │   ├── repository/
+│   │   │   │   ├── UserRepository.java
+│   │   │   │   └── OrderRepository.java
+│   │   │   ├── service/
+│   │   │   │   ├── UserService.java
+│   │   │   │   └── OrderService.java
+│   │   │   └── util/
+│   │   │       └── DatabaseInitializer.java
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       └── templates/
+│   │           ├── login.html
+│   │           └── orders.html
+│   └── test/...
+
+[Changes]
+init the project and here are the tech used:
+- use Thymeleaf as the html engine
+- use spring-session and redis to manage the http session
+    - Do not use the spring security and manually invalidate the old session after login
+- use JPA to manage the mysql dao
+- the user password in mysql needs to be unencrypted(admin/123456,test/test123)
+
+Note1: here is the value of the http session keys in the redis
+
+127.0.0.1:6379> keys *
+1) "orders:user:1"
+2) "order:session:sessions:6a394b33-6f25-425d-9e6d-f930b9a3f8d0"
+
+Note2: quickly init the mysql db
+
+-- 创建数据库（如果尚未创建）
+CREATE DATABASE IF NOT EXISTS `order_db`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE `order_db`;
+
+-- 用户表
+CREATE TABLE IF NOT EXISTS `t_user` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `username` varchar(100) NOT NULL COMMENT '用户名',
+  `password` varchar(100) NOT NULL COMMENT '密码（明文，示例用）',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
+
+-- 订单表
+CREATE TABLE IF NOT EXISTS `t_order` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `order_no` varchar(32) NOT NULL COMMENT '订单号（唯一）',
+  `user_id` bigint NOT NULL COMMENT '用户ID，关联 t_user.id',
+  `product_name` varchar(200) DEFAULT NULL COMMENT '商品名称',
+  `quantity` int DEFAULT NULL COMMENT '数量',
+  `status` int DEFAULT '0' COMMENT '订单状态：0-正常，1-已取消',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_order_no` (`order_no`),
+  KEY `idx_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单表';
+
+mysql> INSERT INTO `t_user` (`username`, `password`) VALUES
+    -> ('admin', '123456'),
+    -> ('test', 'test123');
